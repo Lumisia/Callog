@@ -4,6 +4,17 @@
 
 ---
 
+> [!NOTE]
+> **이 리포는 5인 팀 프로젝트 [beyond-sw-camp/be24-fin-magamFairy-callog](https://github.com/beyond-sw-camp/be24-fin-magamFairy-callog)의 개인 fork입니다.**
+>
+> **제 담당 ([@Lumisia](https://github.com/Lumisia) 최재원)** — 캠페인 · 대시보드 · 캘린더 · KPI · Redis
+> - 대시보드 조회 개선: `findAll()` + JVM 필터링 → `IN`·`COUNT`·`GROUP BY` 쿼리 + Redis 캐시 — **TPS 7.0 → 97.3, 동일 코드 Valkey 전환 시 117.4** (nGrinder 100 VU 측정)
+> - **Redis 분산 락**(UUID 토큰 + Lua 검증)으로 다중 Pod 스케줄러 중복 실행 방지, **Redis Pub/Sub**으로 Pod 간 SSE 알림 중계
+>
+> 👉 트러블슈팅 상세 · 측정 리포트: [포트폴리오 Callog 페이지](https://lumisia.github.io/projects/callog/)
+
+---
+
 ## 👥 팀원
 
 <div align="center">
