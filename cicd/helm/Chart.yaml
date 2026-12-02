@@ -1,0 +1,11 @@
+apiVersion: v2
+
+name: callog
+description: Callog 데모(app 백엔드, web 프론트엔드, Redis)를 OCI k3s에 배포하는 Helm 차트. DB는 차트 밖(공용 data 네임스페이스).
+
+type: application
+
+version: 0.1.0
+appVersion: "1.0.0"
+
+kubeVersion: ">=1.30.0-0"

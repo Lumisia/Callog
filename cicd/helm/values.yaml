@@ -1,0 +1,187 @@
+# Callog Helm 기본값. 환경별 값은 values-oci-k3s.yaml, 비밀 값은 Jenkins 비밀 파일(callog-values-private)로 덮어쓴다.
+# 2026-10 OCI 운영(callog-demo, kubectl apply)의 설정을 옮겨 온 값이다.
+
+nameOverride: ""
+fullnameOverride: ""
+
+deployment:
+  revision: unknown
+
+# ────────────────────────── app (Spring Boot 백엔드) ──────────────────────────
+
+app:
+  replicaCount: 1
+  revisionHistoryLimit: 3
+
+  image:
+    repository: lumisia/callog-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+
+  service:
+    port: 8083
+
+  # 새 파드가 준비된 뒤 옛 파드를 내린다 (무중단). 새 파드 CPU 요청만큼 노드 여유가 필요하다.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  # 비밀이 아닌 설정 (ConfigMap). 값은 2026-12-02 운영 callog-app-env의 같은 키 값.
+  # REDIS_HOST·REDIS_PORT는 차트가 redis Service 이름·포트로 채운다.
+  configEnv:
+    TZ: "Asia/Seoul"
+    SPRING_PROFILES_ACTIVE: "prod"
+    JAVA_TOOL_OPTIONS: "-Xms256m -Xmx1024m -Duser.timezone=Asia/Seoul"
+    SERVER_FORWARD_HEADERS_STRATEGY: "framework"
+    MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: "never"
+    SECURE_COOKIE: "true"
+    JWT_EXPIRE: "3600000"
+    ADMIN_ROLE: "ROLE_ADMIN"
+    FRONTEND_URL: ""
+    DB_URL: ""
+    # OCI 데모에서 막아 둔 기능과 꺼 둔 외부 연동
+    DEMO_DISABLE_AI_FEATURES: "true"
+    DEMO_DISABLE_MATCHING_EVALUATION: "true"
+    APP_KAFKA_ENABLED: "false"
+    MONGODB_STD_ENABLED: "false"
+    EUREKA_REGISTER_WITH_EUREKA: "false"
+    EUREKA_FETCH_REGISTRY: "false"
+    TRACING_ENABLED: "false"
+    # 파일 저장소: 비면 AWS S3 기본 주소. R2는 endpoint + region auto
+    STORAGE_ENDPOINT: ""
+    STORAGE_REGION: "ap-northeast-2"
+    STORAGE_BUCKET: "callog-demo"
+
+  # 비밀 값 (Secret). 여기에는 빈 값만 두고 Jenkins 비밀 파일로 채운다.
+  secretEnv:
+    DB_USER: ""
+    DB_PASS: ""
+    REDIS_PASSWORD: ""
+    JWT_SECRET: ""
+    AES_SECRET_KEY: ""
+    ADMIN_ID: ""
+    ADMIN_EMAIL: ""
+    ADMIN_NAME: ""
+    ADMIN_PASSWORD: ""
+    OPEN_API_IMAGE: ""
+    STORAGE_ACCESS_KEY: ""
+    STORAGE_SECRET_KEY: ""
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      cpu: 1500m
+      memory: 1536Mi
+
+  probes:
+    startup:
+      httpGet:
+        path: /actuator/health
+        port: http
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 36
+    readiness:
+      httpGet:
+        path: /actuator/health
+        port: http
+      periodSeconds: 10
+      timeoutSeconds: 5
+
+  tmpSizeLimit: 256Mi
+
+# ────────────────────────── web (nginx + Vue 정적 파일) ──────────────────────────
+
+web:
+  replicaCount: 1
+  revisionHistoryLimit: 3
+
+  image:
+    repository: lumisia/callog-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+
+  service:
+    port: 80
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  # nginx server_name과 업로드 크기 (Ingress 값과 맞춘다)
+  serverNames: []
+  clientMaxBodySize: 25m
+
+  # HTTP-01 인증서 발급용 ACME 경로. 노드 디렉터리를 읽기 전용으로 붙인다.
+  acme:
+    enabled: false
+    hostPath: ""
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+# ────────────────────────── redis ──────────────────────────
+
+redis:
+  enabled: true
+
+  image:
+    repository: redis
+    tag: 7.4-alpine
+    pullPolicy: IfNotPresent
+
+  service:
+    port: 6379
+
+  maxmemory: 256mb
+
+  persistence:
+    storageClassName: local-path
+    size: 1Gi
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 384Mi
+
+# ────────────────────────── ingress ──────────────────────────
+
+ingress:
+  enabled: false
+  className: nginx
+  host: ""
+  fromToWwwRedirect: true
+  proxyBodySize: 25m
+  proxyReadTimeout: "120"
+  tls:
+    enabled: true
+    secretName: callog-tls
+
+# ────────────────────────── 네임스페이스 보호 ──────────────────────────
+
+# 같은 네임스페이스 파드와 ingress-nginx(웹 80)에서 오는 접속만 허용 (2026-10 callog-isolation과 같음)
+networkPolicy:
+  enabled: true
+
+resourceQuota:
+  enabled: true
+  hard:
+    requests.cpu: "2"
+    limits.cpu: "3"
+    requests.memory: 3Gi
+    limits.memory: 4Gi
+    requests.storage: 10Gi
