@@ -22,9 +22,9 @@ COPY frontend/src ./src
 RUN npm run build
 
 # ────────────────────────── 실행 ──────────────────────────
-# 2026-10 OCI 운영 웹 이미지와 같은 nginx 계열.
+# 2026-10 OCI 운영 웹 이미지와 같은 nginx 버전 (운영 이미지 NGINX_VERSION=1.27.5, 2026-12-02 확인).
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.27.5-alpine AS runtime
 
 COPY --from=builder /workspace/dist /usr/share/nginx/html
 

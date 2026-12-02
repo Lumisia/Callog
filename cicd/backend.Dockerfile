@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1
 # Callog 백엔드(app 모듈) 이미지. 빌드 컨텍스트는 저장소 루트.
 # 실행 단계는 2026-10 OCI 운영 이미지와 같다 (temurin 17 JRE, 사용자 10001, 포트 8083).
+# Java 버전은 운영 이미지의 JAVA_VERSION=jdk-17.0.20.1+1 과 같게 고정한다 (2026-12-02 확인).
 
 # ────────────────────────── 빌드 ──────────────────────────
 
-FROM eclipse-temurin:17-jdk-jammy AS builder
+FROM eclipse-temurin:17.0.20.1_1-jdk-jammy AS builder
 
 WORKDIR /workspace
 
@@ -33,7 +34,7 @@ RUN --mount=type=cache,target=/root/.gradle \
 
 # ────────────────────────── 실행 ──────────────────────────
 
-FROM eclipse-temurin:17-jre-jammy AS runtime
+FROM eclipse-temurin:17.0.20.1_1-jre-jammy AS runtime
 
 WORKDIR /opt/callog
 

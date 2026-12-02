@@ -138,7 +138,8 @@ redis:
 
   image:
     repository: redis
-    tag: 7.4-alpine
+    # 운영(callog-demo)과 같은 이미지: Docker Hub digest = 노드 캐시 digest sha256:6ab0b6e7… (2026-12-02 확인)
+    tag: 7.4.9-alpine
     pullPolicy: IfNotPresent
 
   service:
