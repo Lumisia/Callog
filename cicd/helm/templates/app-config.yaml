@@ -1,3 +1,9 @@
+{{- /*
+빈 값("")은 환경변수로 넣지 않는다.
+Spring은 빈 환경변수도 "있는 값"으로 보고 ${A:${B:기본값}}의 기본값으로 넘어가지 않는다.
+예: STORAGE_ACCESS_KEY="" 이면 access-key가 빈 문자열이 되고, AWS SDK가
+"Access key ID cannot be blank."로 실패해 앱이 기동하지 않는다 (2026-12-02 확인).
+*/ -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,7 +13,9 @@ metadata:
     app.kubernetes.io/component: app
 data:
   {{- range $key, $value := .Values.app.configEnv }}
+  {{- if ne (toString $value) "" }}
   {{ $key }}: {{ $value | toString | quote }}
+  {{- end }}
   {{- end }}
   {{- if .Values.redis.enabled }}
   REDIS_HOST: {{ include "callog.redisName" . | quote }}
@@ -24,5 +32,7 @@ metadata:
 type: Opaque
 stringData:
   {{- range $key, $value := .Values.app.secretEnv }}
+  {{- if ne (toString $value) "" }}
   {{ $key }}: {{ $value | toString | quote }}
+  {{- end }}
   {{- end }}

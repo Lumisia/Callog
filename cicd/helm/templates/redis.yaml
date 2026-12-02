@@ -1,4 +1,6 @@
 {{- if .Values.redis.enabled }}
+{{- /* 빈 값은 Secret에 들어가지 않으므로(app-config.yaml) 비밀번호가 없으면 렌더링 단계에서 멈춘다 */ -}}
+{{- $_ := required "app.secretEnv.REDIS_PASSWORD is required when redis.enabled" .Values.app.secretEnv.REDIS_PASSWORD -}}
 {{- $selector := dict "root" . "component" "redis" -}}
 apiVersion: v1
 kind: PersistentVolumeClaim
