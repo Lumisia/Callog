@@ -3,7 +3,14 @@
 Spring은 빈 환경변수도 "있는 값"으로 보고 ${A:${B:기본값}}의 기본값으로 넘어가지 않는다.
 예: STORAGE_ACCESS_KEY="" 이면 access-key가 빈 문자열이 되고, AWS SDK가
 "Access key ID cannot be blank."로 실패해 앱이 기동하지 않는다 (2026-12-02 확인).
+
+STORAGE_ENDPOINT(R2 등)를 쓰면 두 키가 반드시 있어야 한다. 키 이름이 틀리면(예: STORAGE_ACCESS)
+앱은 기본값 demo-access-key로 서명하고 R2가 거절한다 (2026-12-02 실제 발생). 렌더링 단계에서 막는다.
 */ -}}
+{{- if ne (toString (default "" .Values.app.configEnv.STORAGE_ENDPOINT)) "" }}
+{{- $_ := required "app.secretEnv.STORAGE_ACCESS_KEY is required when app.configEnv.STORAGE_ENDPOINT is set" .Values.app.secretEnv.STORAGE_ACCESS_KEY -}}
+{{- $_ := required "app.secretEnv.STORAGE_SECRET_KEY is required when app.configEnv.STORAGE_ENDPOINT is set" .Values.app.secretEnv.STORAGE_SECRET_KEY -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
