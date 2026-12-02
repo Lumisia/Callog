@@ -1,0 +1,16 @@
+# frontend.Dockerfile 전용. 의존성·빌드 결과·비밀 파일은 이미지 빌드에 보내지 않는다.
+**
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/vite.config.js
+!frontend/jsconfig.json
+!frontend/postcss.config.js
+!frontend/tailwind.config.js
+!frontend/public/**
+!frontend/plugins/**
+!frontend/src/**
+frontend/**/node_modules/**
+frontend/dist/**
+**/.env
+**/.env.*

@@ -1,0 +1,16 @@
+# backend.Dockerfile 전용. 빌드 결과·로컬 설정·비밀 파일은 이미지 빌드에 보내지 않는다.
+**
+!backend/gradlew
+!backend/gradle/**
+!backend/build.gradle
+!backend/settings.gradle
+!backend/*/build.gradle
+!backend/app/src/main/**
+backend/**/build/**
+backend/**/.gradle/**
+**/*.p12
+**/*.jks
+**/*.pem
+**/*.key
+**/.env
+**/.env.*

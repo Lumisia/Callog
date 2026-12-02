@@ -1,0 +1,79 @@
+{{- $selector := dict "root" . "component" "app" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "callog.appName" . }}
+  labels:
+    {{- include "callog.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+spec:
+  replicas: {{ .Values.app.replicaCount }}
+  revisionHistoryLimit: {{ .Values.app.revisionHistoryLimit }}
+  strategy:
+    {{- toYaml .Values.app.strategy | nindent 4 }}
+  selector:
+    matchLabels:
+      {{- include "callog.selectorLabels" $selector | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "callog.selectorLabels" $selector | nindent 8 }}
+      annotations:
+        # 설정이 바뀌면 파드를 새로 띄운다
+        checksum/config: {{ include (print $.Template.BasePath "/app-config.yaml") . | sha256sum }}
+        callog/revision: {{ .Values.deployment.revision | quote }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "{{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}"
+          imagePullPolicy: {{ .Values.app.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.app.service.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "callog.appName" . }}-config
+            - secretRef:
+                name: {{ include "callog.appSecretName" . }}
+          startupProbe:
+            {{- toYaml .Values.app.probes.startup | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.app.probes.readiness | nindent 12 }}
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: {{ .Values.app.tmpSizeLimit }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "callog.appName" . }}
+  labels:
+    {{- include "callog.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "callog.selectorLabels" $selector | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.app.service.port }}
+      targetPort: http

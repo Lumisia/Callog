@@ -1,0 +1,92 @@
+{{- if .Values.redis.enabled }}
+{{- $selector := dict "root" . "component" "redis" -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "callog.redisName" . }}-data
+  labels:
+    {{- include "callog.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+  annotations:
+    # helm uninstall로 데이터가 지워지지 않게 남긴다
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.redis.persistence.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.redis.persistence.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "callog.redisName" . }}
+  labels:
+    {{- include "callog.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  replicas: 1
+  # 디스크(ReadWriteOnce)를 한 파드만 쓰므로 옛 파드를 먼저 내린다
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "callog.selectorLabels" $selector | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "callog.selectorLabels" $selector | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: redis
+          image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
+          imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
+          ports:
+            - name: redis
+              containerPort: {{ .Values.redis.service.port }}
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "callog.appSecretName" . }}
+                  key: REDIS_PASSWORD
+          command:
+            - sh
+            - -c
+            - exec docker-entrypoint.sh redis-server --appendonly yes --maxmemory {{ .Values.redis.maxmemory }} --maxmemory-policy allkeys-lru --requirepass "$REDIS_PASSWORD"
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping | grep -q PONG
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "callog.redisName" . }}-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "callog.redisName" . }}
+  labels:
+    {{- include "callog.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "callog.selectorLabels" $selector | nindent 4 }}
+  ports:
+    - name: redis
+      port: {{ .Values.redis.service.port }}
+      targetPort: redis
+{{- end }}
