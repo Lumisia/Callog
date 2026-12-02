@@ -28,6 +28,10 @@ RUN --mount=type=cache,target=/root/.gradle \
 # 실행 JAR에는 app 모듈의 main 소스만 필요하다.
 COPY backend/app/src/main ./app/src/main
 
+# 운영 jar와 같게 개발용·TLS 프로필 설정은 넣지 않는다
+# (2026-10 운영 jar에는 application-dev.yml, application-tls.yml이 없음, 2026-12-02 확인).
+RUN rm -f app/src/main/resources/application-dev.yml app/src/main/resources/application-tls.yml
+
 RUN --mount=type=cache,target=/root/.gradle \
     ./gradlew :app:bootJar --no-daemon \
     && cp app/build/libs/app-*-SNAPSHOT.jar /workspace/app.jar
