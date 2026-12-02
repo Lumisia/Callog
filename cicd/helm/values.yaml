@@ -178,11 +178,14 @@ ingress:
 networkPolicy:
   enabled: true
 
+# limits.cpu는 롤링 교체 때 새 Pod가 잠깐 겹치는 만큼 여유가 필요하다.
+# 평상시 상한 합계 1950m(app 1500 + web 200 + redis 250) + 교체 중 새 app 1500m(+ web 200m) = 3450m(3650m).
+# 2026-12-02 "3"(3000m)에서 새 app Pod가 exceeded quota로 막혔고, Helm은 배포마다 이 값을 다시 적용한다.
 resourceQuota:
   enabled: true
   hard:
     requests.cpu: "2"
-    limits.cpu: "3"
+    limits.cpu: "4"
     requests.memory: 3Gi
     limits.memory: 4Gi
     requests.storage: 10Gi
