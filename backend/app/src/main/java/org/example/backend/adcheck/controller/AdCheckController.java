@@ -9,6 +9,7 @@ import org.example.backend.adcheck.service.AdCheckService;
 import org.example.backend.common.model.BaseResponse;
 import org.example.backend.common.model.BaseResponseStatus;
 import org.example.backend.common.security.RoleGuard;
+import org.example.backend.demo.DemoUnsupportedFeatureGuard;
 import org.example.backend.user.model.AuthUserDetails;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,9 +31,11 @@ public class AdCheckController {
 
     private final AdCheckService adCheckService;
     private final AdCheckJobService adCheckJobService;
+    private final DemoUnsupportedFeatureGuard demoUnsupportedFeatureGuard;
 
     @PostMapping("/check")
     public ResponseEntity<BaseResponse<?>> check(@RequestBody AdCheckDto.Req req) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         try {
             return ResponseEntity.ok(BaseResponse.success(adCheckService.check(req.getCopy())));
         } catch (RuntimeException e) {
@@ -43,6 +46,7 @@ public class AdCheckController {
 
     @PostMapping("/check/aijudge")
     public ResponseEntity<BaseResponse<?>> checkWithAiJudge(@RequestBody AdCheckDto.Req req) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         try {
             return ResponseEntity.ok(BaseResponse.success(adCheckService.checkWithAiJudge(req.getCopy())));
         } catch (RuntimeException e) {
@@ -53,6 +57,7 @@ public class AdCheckController {
 
     @PostMapping("/check/file")
     public ResponseEntity<BaseResponse<?>> checkFile(@RequestParam("file") MultipartFile file) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         try {
             return ResponseEntity.ok(BaseResponse.success(adCheckService.checkFile(file)));
         } catch (AdCheckService.FileCheckException e) {
@@ -71,6 +76,7 @@ public class AdCheckController {
             @RequestParam(value = "campaignId", required = false) String campaignId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         try {
             return ResponseEntity.ok(BaseResponse.success(adCheckService.checkFileWithAiJudge(file, user, campaignId)));
         } catch (AdCheckService.FileCheckException e) {
@@ -89,6 +95,7 @@ public class AdCheckController {
             @RequestParam(value = "campaignId", required = false) String campaignId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         RoleGuard.requireAuthenticated(user);
         return ResponseEntity.ok(BaseResponse.success(adCheckJobService.createJob(file, user, campaignId)));
     }
@@ -97,6 +104,7 @@ public class AdCheckController {
     public ResponseEntity<BaseResponse<AdCheckJobDto.JobRes>> updateCheckJobProgress(
             @RequestBody AdCheckJobDto.ProgressReq request
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         return ResponseEntity.ok(BaseResponse.success(adCheckJobService.updateProgress(request)));
     }
 
@@ -105,12 +113,14 @@ public class AdCheckController {
             @RequestParam(value = "campaignId", required = false) String campaignId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         RoleGuard.requireAuthenticated(user);
         return ResponseEntity.ok(BaseResponse.success(adCheckJobService.listJobs(user, campaignId)));
     }
 
     @GetMapping("/check/jobs/active")
     public ResponseEntity<BaseResponse<?>> getActiveCheckJobs(@AuthenticationPrincipal AuthUserDetails user) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         RoleGuard.requireAuthenticated(user);
         return ResponseEntity.ok(BaseResponse.success(adCheckJobService.getActiveJobs(user)));
     }
@@ -120,6 +130,7 @@ public class AdCheckController {
             @PathVariable String jobId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         RoleGuard.requireAuthenticated(user);
         return ResponseEntity.ok(BaseResponse.success(adCheckJobService.getJob(jobId, user)));
     }
@@ -129,6 +140,7 @@ public class AdCheckController {
             @PathVariable String jobId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         RoleGuard.requireAuthenticated(user);
         return ResponseEntity.ok(BaseResponse.success(adCheckJobService.getJobDetail(jobId, user)));
     }
@@ -138,6 +150,7 @@ public class AdCheckController {
             @PathVariable String jobId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         RoleGuard.requireAuthenticated(user);
         return ResponseEntity.ok(BaseResponse.success(adCheckJobService.cancelJob(jobId, user)));
     }
@@ -147,6 +160,7 @@ public class AdCheckController {
             @PathVariable String jobId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         RoleGuard.requireAuthenticated(user);
         adCheckJobService.deleteJob(jobId, user);
         return ResponseEntity.ok(BaseResponse.success(null));

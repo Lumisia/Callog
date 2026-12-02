@@ -2,6 +2,7 @@ package org.example.backend.userInfo.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.example.backend.common.model.BaseResponse;
+import org.example.backend.demo.DemoUnsupportedFeatureGuard;
 import org.example.backend.userInfo.model.UserProfileDto;
 import org.example.backend.userInfo.service.UserProfileService;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/user-profiles")
 public class UserProfileController {
     private final UserProfileService userProfileService;
+    private final DemoUnsupportedFeatureGuard demoUnsupportedFeatureGuard;
 
     @GetMapping("/me")
     public ResponseEntity<BaseResponse> getMyProfile(Authentication authentication) {
@@ -71,6 +73,7 @@ public class UserProfileController {
             @RequestBody UserProfileDto.ProfileImageGenerateReq dto,
             Authentication authentication
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         return ResponseEntity.ok(BaseResponse.success(
                 userProfileService.generateProfileImage(currentUser(authentication), dto)
         ));

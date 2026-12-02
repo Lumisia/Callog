@@ -18,19 +18,28 @@ project:
   aes:
     key: ${AES_SECRET_KEY}
 app:
-  frontend-url: ${FRONTEND_URL}
-  secure-cookie: ${SECURE_COOKIE}
+  demo:
+    disable-ai-features: ${DEMO_DISABLE_AI_FEATURES:true}
+    disable-matching-evaluation: ${DEMO_DISABLE_MATCHING_EVALUATION:true}
+    unsupported-message: ${DEMO_UNSUPPORTED_MESSAGE:데모 사이트이기때문에 해당 기능은 지원이 되지않습니다.}
+  frontend-url: ${FRONTEND_URL:http://localhost}
+  secure-cookie: ${SECURE_COOKIE:false}
+  kafka:
+    enabled: ${APP_KAFKA_ENABLED:false}
+    topics:
+      evaluation-start: ${EVALUATION_START_TOPIC:evaluation.start}
+      evaluation-collect: ${EVALUATION_COLLECT_TOPIC:evaluation.collect}
 aws:
   s3:
-    bucket-name: ${AWS_BUCKET_NAME}
-    access-key: ${AWS_ACCESS_KEY}
-    secret-key: ${AWS_SECRET_KEY}
+    bucket-name: ${AWS_BUCKET_NAME:callog-demo}
+    access-key: ${AWS_ACCESS_KEY:demo-access-key}
+    secret-key: ${AWS_SECRET_KEY:demo-secret-key}
     region: ap-northeast-2
 openai:
   image:
-    api-key: ${OPEN_API_IMAGE}
-    model: ${OPENAI_IMAGE_MODEL}
-    quality: ${OPENAI_IMAGE_QUALITY}
+    api-key: ${OPEN_API_IMAGE:}
+    model: ${OPENAI_IMAGE_MODEL:gpt-image-1}
+    quality: ${OPENAI_IMAGE_QUALITY:standard}
 admin:
   id: ${ADMIN_ID}
   email: ${ADMIN_EMAIL}
@@ -40,6 +49,11 @@ admin:
 spring:
   application:
     name: app
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoConfiguration
   cache:
     type: redis   # 명시: Redis 미가용 시 부팅 실패(fail-fast) — silent NoOp fallback 방지
   datasource:
@@ -71,16 +85,11 @@ spring:
     #   - 모든 값은 k8s ConfigMap/Secret 에서 환경변수로 주입 — 누락 시 부팅 실패(fail-fast)
     # ─────────────────────────────────────────────────────────────────────
     redis:
-      host: ${REDIS_HOST}
-      port: ${REDIS_PORT}
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
       # Master/Replica 의 AUTH password (Bitnami 기본: 'admin')
-      password: ${REDIS_PASSWORD}
+      password: ${REDIS_PASSWORD:}
       timeout: 5000ms
-      sentinel:
-        master: ${REDIS_SENTINEL_MASTER}
-        # 콤마 구분 — 여러 sentinel: "host1:26379,host2:26379,host3:26379"
-        nodes: ${REDIS_SENTINEL_NODES}
-        password: ${REDIS_SENTINEL_PASSWORD}
       lettuce:
         pool:
           enabled: true
@@ -104,23 +113,27 @@ logging:
 
 custom:
   n8n:
-    webhook-url: ${N8N_URL}
-    evaluation-endpoint: ${EVALUATION_ENDPOINT}
-    check-endpoint: ${CHECK_ENDPOINT}
+    webhook-url: ${N8N_URL:}
+    evaluation-endpoint: ${EVALUATION_ENDPOINT:/evaluation}
+    check-endpoint: ${CHECK_ENDPOINT:/check}
   ocr:
-    url: ${OCR_SERVICE_URL}
-    async-enabled: ${OCR_ASYNC_ENABLED}
-    job-url: ${OCR_JOB_SERVICE_URL}
-    job-poll-interval-ms: ${OCR_JOB_POLL_INTERVAL_MS}
-    job-poll-timeout-ms: ${OCR_JOB_POLL_TIMEOUT_MS}
+    url: ${OCR_SERVICE_URL:}
+    async-enabled: ${OCR_ASYNC_ENABLED:false}
+    job-url: ${OCR_JOB_SERVICE_URL:}
+    job-poll-interval-ms: ${OCR_JOB_POLL_INTERVAL_MS:1000}
+    job-poll-timeout-ms: ${OCR_JOB_POLL_TIMEOUT_MS:120000}
   layout:
-    url: ${LAYOUT_SERVICE_URL}
+    url: ${LAYOUT_SERVICE_URL:}
+    api-key: ${LAYOUT_SERVICE_API_KEY:}
   mongodb:
-    analysis-uri: ${MONGODB_STD_URL}
-    analysis-database: ${MONGODB_STD_DATABASE}
-    analysis-collection: ${MONGODB_STD_COLLECTION}
-
+    analysis-enabled: ${MONGODB_STD_ENABLED:false}
+    analysis-uri: ${MONGODB_STD_URL:}
+    analysis-database: ${MONGODB_STD_DATABASE:}
+    analysis-collection: ${MONGODB_STD_COLLECTION:ad_check_analysis_results}
 management:
+  health:
+    mongo:
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -136,20 +149,20 @@ management:
     tags:
       application: ${spring.application.name}
   tracing:
-    #    enabled: false
+    enabled: ${TRACING_ENABLED:false}
     sampling:
       probability: 1.0   # 모든 요청에 대한 데이터를 수집하겠다.
   otlp:
     tracing:
-      endpoint: ${JAEGER_URL}
+      endpoint: ${JAEGER_URL:http://localhost:4318/v1/traces}
       transport: http
 msa:
   matching-evaluation:
-    base-url: ${EVALUATION_URL}
+    base-url: ${EVALUATION_URL:}
 
 eureka:
   client:
-    register-with-eureka: true
-    fetch-registry: true
+    register-with-eureka: ${EUREKA_REGISTER_WITH_EUREKA:false}
+    fetch-registry: ${EUREKA_FETCH_REGISTRY:false}
     service-url:
-      defaultZone: ${EUREKA_URI}
+      defaultZone: ${EUREKA_URI:http://localhost:9090/eureka/}

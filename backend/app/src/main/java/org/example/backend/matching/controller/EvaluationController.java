@@ -4,6 +4,7 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.example.backend.common.model.BaseResponse;
 import org.example.backend.common.model.BaseResponseStatus;
+import org.example.backend.demo.DemoUnsupportedFeatureGuard;
 import org.example.backend.matching.model.MatchingDto;
 import org.example.backend.matching.model.evaluation.EvaluationDto;
 import org.example.backend.matching.service.EvaluationService;
@@ -21,9 +22,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class EvaluationController {
     private final EvaluationService evaluationService;
+    private final DemoUnsupportedFeatureGuard demoUnsupportedFeatureGuard;
 
     @GetMapping("/evaluation/result")
     public ResponseEntity<BaseResponse> getEvaluation(@RequestParam String campaignIdx) {
+        demoUnsupportedFeatureGuard.requireMatchingEvaluationEnabled();
         try {
             List<EvaluationDto.MongoEvaluationRes> dto = evaluationService.result(campaignIdx);
             return  ResponseEntity.ok(BaseResponse.processing(BaseResponseStatus.SUCCESS, dto));
@@ -36,6 +39,7 @@ public class EvaluationController {
 
     @PostMapping("/evaluation/collect")
     public ResponseEntity collect(@RequestBody EvaluationDto.CollectDto dto){
+        demoUnsupportedFeatureGuard.requireMatchingEvaluationEnabled();
         try {
             evaluationService.collect(dto);
             return  ResponseEntity.ok(BaseResponse.processing(BaseResponseStatus.SUCCESSFULY_EVALUATED, dto));
@@ -48,6 +52,7 @@ public class EvaluationController {
 
     @PostMapping("/evaluation/start")
     public ResponseEntity startEvaluation(@RequestBody EvaluationDto.StartEvaluationReq dto){
+        demoUnsupportedFeatureGuard.requireMatchingEvaluationEnabled();
         try {
             evaluationService.startEvaluation(dto);
             return  ResponseEntity.status(HttpStatus.ACCEPTED)

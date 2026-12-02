@@ -18,9 +18,14 @@ project:
   aes:
     key: ${AES_SECRET_KEY:0123456789abcdef0123456789abcdef}
 app:
+  demo:
+    disable-ai-features: ${DEMO_DISABLE_AI_FEATURES:false}
+    disable-matching-evaluation: ${DEMO_DISABLE_MATCHING_EVALUATION:false}
+    unsupported-message: ${DEMO_UNSUPPORTED_MESSAGE:데모 사이트이기때문에 해당 기능은 지원이 되지않습니다.}
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
   secure-cookie: ${SECURE_COOKIE:false}
   kafka:
+    enabled: ${APP_KAFKA_ENABLED:false}
     topics:
       evaluation-start: evaluation.start
       evaluation-collect: evaluation.collect
