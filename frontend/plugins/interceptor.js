@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { notifyIfDemoUnsupportedResponse } from '../src/stores/demoUnsupported'
 import { clearStoredAuth, persistAccessToken, readStoredToken } from '../src/authStorage'
 
 const LOGIN_PATH = '/user/login'
@@ -131,6 +132,7 @@ api.interceptors.response.use(
       }
     }
 
+    notifyIfDemoUnsupportedResponse(error)
     return Promise.reject(error)
   },
 )

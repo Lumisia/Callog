@@ -2,9 +2,9 @@
 import { onMounted } from 'vue'
 import { RouterView } from 'vue-router'
 import { usePlannerStore } from '@/stores/planner'
-import AdCheckFloatingProgress from '@/components/adcheck/AdCheckFloatingProgress.vue'
 import ToastContainer from '@/components/common/ToastContainer.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import DemoUnsupportedDialog from '@/components/common/DemoUnsupportedDialog.vue'
 
 const store = usePlannerStore()
 
@@ -15,7 +15,7 @@ onMounted(() => {
 
 <template>
   <RouterView />
-  <AdCheckFloatingProgress />
   <ToastContainer />
   <ConfirmDialog />
+  <DemoUnsupportedDialog />
 </template>

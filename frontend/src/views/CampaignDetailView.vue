@@ -12,6 +12,7 @@ import CampaignLibraryTab from '@/components/campaign/CampaignLibraryTab.vue'
 import CampaignKpiTab from '@/components/campaign/kpi/CampaignKpiTab.vue'
 import CampaignKpiCascadeView from '@/components/campaign/CampaignKpiCascadeView.vue'
 import CampaignExportModal from '@/components/campaign/CampaignExportModal.vue'
+import { DEMO_FEATURES, DEMO_UNSUPPORTED_MESSAGE } from '@/stores/demoUnsupported'
 import {
   ListMilestones,
   ListTaskParts,
@@ -142,6 +143,7 @@ const TAB_TO_QUERY_MAP = {
 }
 
 const handleTabClick = (tabName) => {
+  if (tabName === '자료 검수' && !DEMO_FEATURES.ai) return
   activeTab.value = tabName
   const queryTab = TAB_TO_QUERY_MAP[tabName]
   if (!queryTab) return
@@ -945,6 +947,10 @@ function resolveReviewMaterialTabFromQuery() {
 function applyTabFromQuery() {
   const label = TAB_QUERY_MAP[queryString(route.query.tab)]
   if (!label || !tabs.value.includes(label)) return
+  if (label === '자료 검수' && !DEMO_FEATURES.ai) {
+    activeTab.value = '캠페인 오버뷰'
+    return
+  }
 
   activeTab.value = label
   if (label === '자료 검수') {
@@ -1036,9 +1042,11 @@ watch(() => [route.query.tab, route.query.reviewTab, route.query.adCheckJobId], 
         type="button"
         class="campaign-tabs__button"
         :class="{ active: activeTab === tab }"
+        :disabled="tab === '자료 검수' && !DEMO_FEATURES.ai"
+        :title="tab === '자료 검수' && !DEMO_FEATURES.ai ? DEMO_UNSUPPORTED_MESSAGE : undefined"
         @click="handleTabClick(tab)"
       >
-        {{ tab }}
+        {{ tab }}{{ tab === '자료 검수' && !DEMO_FEATURES.ai ? ' (데모 미지원)' : '' }}
       </button>
       <button
         type="button"
@@ -1872,6 +1880,11 @@ watch(() => [route.query.tab, route.query.reviewTab, route.query.adCheckJobId], 
 </template>
 
 <style scoped>
+.campaign-tabs__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .campaign-detail {
   --campaign-primary-surface: var(--color-primary-100);
   --campaign-primary-soft: var(--color-primary-50);

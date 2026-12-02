@@ -10,6 +10,7 @@ import {
   ListActiveAdCheckJobs,
 } from '@/api/adcheck/index.js'
 import { normalizeAdCheckVerdictLevel } from '@/utils/adCheckVerdict'
+import { DEMO_FEATURES } from '@/stores/demoUnsupported'
 
 export const AD_CHECK_JOB_STEPS = [
   {
@@ -347,6 +348,7 @@ export const useAdCheckJobsStore = defineStore('adCheckJobs', () => {
   }
 
   async function loadActiveJobs() {
+    if (!DEMO_FEATURES.ai) return []
     isLoadingActive.value = true
     loadError.value = ''
 

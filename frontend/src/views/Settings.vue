@@ -16,6 +16,7 @@ import {
 import { useAuthStore } from '@/stores/useAuthStore'
 import { usePlannerStore } from '@/stores/planner'
 import { useUserSettingsStore } from '@/stores/userSettings'
+import { DEMO_FEATURES, DEMO_UNSUPPORTED_MESSAGE } from '@/stores/demoUnsupported'
 import NotificationSettingsPanel from '@/components/notifications/NotificationSettingsPanel.vue'
 
 const route = useRoute()
@@ -359,7 +360,7 @@ function closeProfileImageModal() {
 }
 
 function openImageGenerationModal() {
-  imageGenerationPrompt.value = userSettingsStore.generatorPrompt
+  if (!DEMO_FEATURES.ai) return
   isImageGenerationModalOpen.value = true
 }
 
@@ -1069,9 +1070,11 @@ watch(
                   <button
                     type="button"
                     class="settings-button settings-button--ghost"
+                    :disabled="!DEMO_FEATURES.ai"
+                    :title="!DEMO_FEATURES.ai ? DEMO_UNSUPPORTED_MESSAGE : undefined"
                     @click="openImageGenerationModal"
                   >
-                    이미지 생성
+                    이미지 생성{{ !DEMO_FEATURES.ai ? ' (데모 미지원)' : '' }}
                   </button>
                   <label class="settings-button settings-button--ghost">
                     이미지 선택
