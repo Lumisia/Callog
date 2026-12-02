@@ -31,10 +31,13 @@ app:
       evaluation-collect: ${EVALUATION_COLLECT_TOPIC:evaluation.collect}
 aws:
   s3:
-    bucket-name: ${AWS_BUCKET_NAME:callog-demo}
-    access-key: ${AWS_ACCESS_KEY:demo-access-key}
-    secret-key: ${AWS_SECRET_KEY:demo-secret-key}
-    region: ap-northeast-2
+    # STORAGE_* 공용 이름을 먼저 읽고, 없으면 예전 AWS_* 이름을 쓴다 (FileinNOut과 같은 이름)
+    bucket-name: ${STORAGE_BUCKET:${AWS_BUCKET_NAME:callog-demo}}
+    access-key: ${STORAGE_ACCESS_KEY:${AWS_ACCESS_KEY:demo-access-key}}
+    secret-key: ${STORAGE_SECRET_KEY:${AWS_SECRET_KEY:demo-secret-key}}
+    region: ${STORAGE_REGION:ap-northeast-2}
+    # 비어 있으면 AWS S3 기본 주소. R2 등 S3 호환 저장소를 쓸 때만 넣는다 (R2는 region auto)
+    endpoint: ${STORAGE_ENDPOINT:}
 openai:
   image:
     api-key: ${OPEN_API_IMAGE:}
