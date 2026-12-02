@@ -3,9 +3,8 @@
 app:
   configEnv:
     FRONTEND_URL: "https://www.magamcallog.kro.kr"
-    # 공용 data 네임스페이스 MariaDB (P 트랙 Callog 오프라인 이전 뒤). 이전 날 주소·DB 이름을 다시 확인한다.
-    # 뒤 옵션은 2026-12-02 운영 DB_URL과 같다.
-    DB_URL: "jdbc:mariadb://mariadb.data.svc.cluster.local:3306/callog_demo?serverTimezone=Asia/Seoul&characterEncoding=UTF-8"
+    # P 트랙에서 데이터를 이전할 때까지 기존 Callog 전용 MariaDB를 사용한다.
+    DB_URL: "jdbc:mariadb://callog-db.callog-demo.svc.cluster.local:3306/callog_demo?serverTimezone=Asia/Seoul&characterEncoding=UTF-8"
 
 web:
   serverNames:

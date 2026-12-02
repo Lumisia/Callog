@@ -2,8 +2,7 @@
 // 한갓제주·FileinNOut과 같은 방식: main만 → 이미지 빌드·push(Docker Hub) → Helm 배포.
 //
 // 배포 단계는 DEPLOY_TO_K3S 파라미터가 true일 때만 실행한다.
-// 이유: Callog DB가 공용 data 네임스페이스로 옮겨지기 전(P 트랙 Callog 오프라인 이전 날 전)에는
-// 새 네임스페이스에 앱을 띄우면 DB에 붙을 수 없다. 이전 날에 기본값을 true로 바꾸는 PR을 낸다.
+// OCI에서는 P 트랙의 DB 이전 전까지 callog-demo의 전용 MariaDB를 사용한다.
 
 pipeline {
     agent any
