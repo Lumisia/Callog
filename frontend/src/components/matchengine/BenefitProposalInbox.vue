@@ -3,6 +3,7 @@ import { computed, ref, onBeforeUnmount, onMounted } from 'vue'
 import EvaluationModal from './EvaluationModal.vue'
 import { getBenefitsFromCampaignIdx } from '@/api/matchingBenefits/index.js'
 import CampaignProposalSubmitView from '@/views/CampaignProposalSubmitView.vue'
+import { DEMO_FEATURES, DEMO_UNSUPPORTED_MESSAGE } from '@/stores/demoUnsupported'
 
 defineProps({
   isDark: {
@@ -39,6 +40,7 @@ const campaignInfo = ref({
 
 // 버튼 클릭 시 호출
 function openEvaluationModal() {
+  if (!DEMO_FEATURES.matchingEvaluation) return
   isEvaluationModalOpen.value = true
 }
 
@@ -320,7 +322,7 @@ function formatAutoRecommend(benefit) {
             <div class="benefit-detail__actions">
               <button type="button">승인</button>
               <button type="button">보류</button>
-              <button type="button" class="primary" @click="openEvaluationModal">평가하기</button>
+              <button type="button" class="primary" :disabled="!DEMO_FEATURES.matchingEvaluation" :title="!DEMO_FEATURES.matchingEvaluation ? DEMO_UNSUPPORTED_MESSAGE : undefined" @click="openEvaluationModal">평가하기{{ !DEMO_FEATURES.matchingEvaluation ? ' (데모 미지원)' : '' }}</button>
             </div>
           </header>
 
@@ -464,6 +466,11 @@ function formatAutoRecommend(benefit) {
 </template>
 
 <style scoped>
+.benefit-detail__actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 
 /* 👇 제안하기 모달 스타일 👇 */
 .custom-modal-overlay {

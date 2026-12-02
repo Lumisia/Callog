@@ -204,7 +204,7 @@ function isActive(item) {
   top: 50%;
   transform: translateY(-50%);
   background: var(--text-primary);
-  color: var(--surface-page, #fff);
+  color: var(--panel-color, #fff);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;

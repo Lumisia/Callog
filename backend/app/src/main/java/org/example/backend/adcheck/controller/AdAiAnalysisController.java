@@ -6,6 +6,7 @@ import org.example.backend.adcheck.client.AiJudgeClient;
 import org.example.backend.adcheck.service.AdAiAnalysisService;
 import org.example.backend.common.model.BaseResponse;
 import org.example.backend.common.model.BaseResponseStatus;
+import org.example.backend.demo.DemoUnsupportedFeatureGuard;
 import org.example.backend.user.model.AuthUserDetails;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Slf4j
 public class AdAiAnalysisController {
     private final AdAiAnalysisService adAiAnalysisService;
+    private final DemoUnsupportedFeatureGuard demoUnsupportedFeatureGuard;
 
     @PostMapping(value = "/check/file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<BaseResponse<?>> checkFile(
@@ -31,6 +33,7 @@ public class AdAiAnalysisController {
             @RequestParam("file") MultipartFile file,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         try {
             return ResponseEntity.ok(BaseResponse.success(adAiAnalysisService.checkFile(campaignId, file, user)));
         } catch (AiJudgeClient.FileCheckRemoteException e) {
@@ -49,6 +52,7 @@ public class AdAiAnalysisController {
             @PathVariable String campaignId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         return ResponseEntity.ok(BaseResponse.success(adAiAnalysisService.list(campaignId, user)));
     }
 
@@ -58,6 +62,7 @@ public class AdAiAnalysisController {
             @PathVariable Long analysisId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         return ResponseEntity.ok(BaseResponse.success(adAiAnalysisService.detail(campaignId, analysisId, user)));
     }
 }

@@ -22,7 +22,8 @@ public class EvaluationKafkaConsumer {
      */
     @KafkaListener(
             topics = "${app.kafka.topics.evaluation-start:evaluation.start}",
-            groupId = "main-monolithic-group" // 모놀리식 전용 그룹 ID
+            groupId = "main-monolithic-group",
+            autoStartup = "${app.kafka.enabled:false}"
     )
     public void consumeEvaluationQuery(String message) {
         log.info("[Monolithic] 평가 모듈로부터 요청 접수 (Raw Payload): {}", message);

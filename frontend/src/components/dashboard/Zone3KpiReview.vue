@@ -11,16 +11,17 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useDashboardZonePrefs } from '@/composables/useDashboardZonePrefs'
 import { ApproveAdReviewRequest, RejectAdReviewRequest } from '@/api/adcheck'
+import { DEMO_FEATURES } from '@/stores/demoUnsupported'
 
 const router = useRouter()
 const auth = useAuthStore()
 const store = useDashboardStore()
 const { prefs } = useDashboardZonePrefs()
 
-const PAGE_COUNT = 2
-const page = ref(prefs.value.zone3 ?? 0)
+const PAGE_COUNT = DEMO_FEATURES.ai ? 2 : 1
+const page = ref(Math.max(0, Math.min(prefs.value.zone3 ?? 0, PAGE_COUNT - 1)))
 function shift(d) { page.value = (page.value + d + PAGE_COUNT) % PAGE_COUNT }
-watch(() => prefs.value.zone3, (v) => { if (Number.isInteger(v)) page.value = v })
+watch(() => prefs.value.zone3, (v) => { if (Number.isInteger(v)) page.value = Math.max(0, Math.min(v, PAGE_COUNT - 1)) })
 
 /* ─── 권한 (HqDashboardView 와 동일 규칙) ─── */
 const orgType = computed(() => String(auth.user?.organization?.type ?? '').toUpperCase())
@@ -150,7 +151,7 @@ async function doConfirm() {
           <button class="gn-btn" :class="{ 'is-on': reviewMode === 'list' }" @click="reviewMode = 'list'">검수 목록</button>
           <button class="gn-btn" :class="{ 'is-on': reviewMode === 'result' }" @click="reviewMode = 'result'">검수 결과</button>
         </div>
-        <div class="zone-nav">
+        <div v-if="PAGE_COUNT > 1" class="zone-nav">
           <button class="nav-btn" aria-label="이전" @click="shift(-1)">‹</button>
           <span class="nav-ind">{{ page + 1 }} / {{ PAGE_COUNT }}</span>
           <button class="nav-btn" aria-label="다음" @click="shift(1)">›</button>

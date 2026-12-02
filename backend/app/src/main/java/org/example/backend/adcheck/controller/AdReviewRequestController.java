@@ -6,6 +6,7 @@ import org.example.backend.adcheck.service.AdReviewRequestService;
 import org.example.backend.campaign.model.Campaign;
 import org.example.backend.campaign.repository.CampaignRepository;
 import org.example.backend.common.model.BaseResponse;
+import org.example.backend.demo.DemoUnsupportedFeatureGuard;
 import org.example.backend.user.model.AuthUserDetails;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,12 +27,14 @@ public class AdReviewRequestController {
 
     private final AdReviewRequestService adReviewRequestService;
     private final CampaignRepository campaignRepository;
+    private final DemoUnsupportedFeatureGuard demoUnsupportedFeatureGuard;
 
     @GetMapping
     public ResponseEntity<BaseResponse<?>> list(
             @PathVariable String campaignId,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         return ResponseEntity.ok(BaseResponse.success(adReviewRequestService.list(toIdx(campaignId), user)));
     }
 
@@ -41,6 +44,7 @@ public class AdReviewRequestController {
             @RequestBody AdCheckDto.ReviewRequestCreateReq req,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         return ResponseEntity.ok(BaseResponse.success(adReviewRequestService.create(toIdx(campaignId), req, user)));
     }
 
@@ -51,6 +55,7 @@ public class AdReviewRequestController {
             @RequestBody(required = false) AdCheckDto.ReviewDecisionReq req,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         return ResponseEntity.ok(BaseResponse.success(adReviewRequestService.approve(toIdx(campaignId), requestId, req, user)));
     }
 
@@ -61,6 +66,7 @@ public class AdReviewRequestController {
             @RequestBody(required = false) AdCheckDto.ReviewDecisionReq req,
             @AuthenticationPrincipal AuthUserDetails user
     ) {
+        demoUnsupportedFeatureGuard.requireAiFeaturesEnabled();
         return ResponseEntity.ok(BaseResponse.success(adReviewRequestService.reject(toIdx(campaignId), requestId, req, user)));
     }
 

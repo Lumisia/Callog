@@ -1,0 +1,56 @@
+# --- 배포 아티팩트 / 자격증명 (절대 커밋 금지) ---
+.azure-deploy/
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+known_hosts
+
+# --- 로컬 도구 설정 ---
+.claude/
+.agents/
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# --- 빌드 산출물 ---
+build/
+out/
+dist/
+target/
+node_modules/
+.gradle/
+
+# --- 편집기 백업 / 임시 파일 ---
+*~
+*~[0-9]*
+*.orig
+*.rej
+*.bak
+*.swp
+*.tmp
+
+# --- 로그 ---
+*.log
+logs/
+
+# --- 환경 변수 ---
+.env
+.env.*
+!.env.example
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- 대용량 패키지 ---
+*.zip
+*.tar
+*.tar.gz
+*.tgz

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { isTerminalJobStatus, useAdCheckJobsStore } from '@/stores/adCheckJobs'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useUserSettingsStore } from '@/stores/userSettings'
+import { DEMO_FEATURES } from '@/stores/demoUnsupported'
 
 const route = useRoute()
 const router = useRouter()
@@ -16,7 +17,7 @@ const isReviewRoute = computed(() =>
   route.name === 'campaign-detail' && String(route.query.tab || '') === 'review',
 )
 const isProgressPanelEnabled = computed(() =>
-  userSettingsStore.notifications.enabled
+  DEMO_FEATURES.ai && userSettingsStore.notifications.enabled
   && userSettingsStore.notifications.showAdCheckProgressPanel !== false,
 )
 const hasPanel = computed(() => isProgressPanelEnabled.value && Boolean(job.value) && !isReviewRoute.value)

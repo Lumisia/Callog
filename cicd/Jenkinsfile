@@ -1,0 +1,138 @@
+// Callog 배포 파이프라인 (OCI k3s, 네임스페이스 callog).
+// 한갓제주·FileinNOut과 같은 방식: main만 → 이미지 빌드·push(Docker Hub) → Helm 배포.
+//
+// 배포 단계는 DEPLOY_TO_K3S 파라미터가 true일 때만 실행한다.
+// 이유: Callog DB가 공용 data 네임스페이스로 옮겨지기 전(P 트랙 Callog 오프라인 이전 날 전)에는
+// 새 네임스페이스에 앱을 띄우면 DB에 붙을 수 없다. 이전 날에 기본값을 true로 바꾸는 PR을 낸다.
+
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        timestamps()
+        timeout(time: 45, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    // FileinNOut Jenkinsfile과 같다. Jenkins job에서 GitHub push 트리거와 함께 쓴다.
+    triggers {
+        githubPush()
+    }
+
+    parameters {
+        booleanParam(name: 'DEPLOY_TO_K3S', defaultValue: false, description: 'k3s 네임스페이스 callog에 Helm 배포까지 실행')
+    }
+
+    environment {
+        DOCKER_BUILDKIT = '1'
+        BACKEND_IMAGE = 'lumisia/callog-backend'
+        FRONTEND_IMAGE = 'lumisia/callog-frontend'
+        HELM_RELEASE = 'callog'
+        K8S_NAMESPACE = 'callog'
+    }
+
+    stages {
+        stage('Checkout main') {
+            steps {
+                checkout scm
+                script {
+                    // 일반 Pipeline job은 BRANCH_NAME이 없을 수 있어, job 설정의 브랜치(*/main)로 제한한다.
+                    if (env.BRANCH_NAME && env.BRANCH_NAME != 'main') {
+                        currentBuild.result = 'NOT_BUILT'
+                        error("이 배포 job은 main에서만 실행합니다. 현재 브랜치: ${env.BRANCH_NAME}")
+                    }
+                    env.IMAGE_TAG = env.GIT_COMMIT.take(12)
+                    currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.IMAGE_TAG}"
+                }
+            }
+        }
+
+        stage('Helm validate') {
+            steps {
+                withCredentials([file(credentialsId: 'callog-values-private', variable: 'HELM_VALUES_PRIVATE')]) {
+                    sh '''
+                        set -eu
+                        helm lint cicd/helm \
+                          --values cicd/helm/values.yaml \
+                          --values cicd/helm/values-oci-k3s.yaml \
+                          --values "$HELM_VALUES_PRIVATE"
+                        helm template "$HELM_RELEASE" cicd/helm \
+                          --namespace "$K8S_NAMESPACE" \
+                          --values cicd/helm/values.yaml \
+                          --values cicd/helm/values-oci-k3s.yaml \
+                          --values "$HELM_VALUES_PRIVATE" > /dev/null
+                    '''
+                }
+            }
+        }
+
+        stage('Build images') {
+            steps {
+                sh '''
+                    set -eu
+                    docker build -f cicd/backend.Dockerfile -t "$BACKEND_IMAGE:$IMAGE_TAG" .
+                    docker build -f cicd/frontend.Dockerfile -t "$FRONTEND_IMAGE:$IMAGE_TAG" .
+                '''
+            }
+        }
+
+        stage('Push images') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-lumisia', usernameVariable: 'DOCKERHUB_USERNAME', passwordVariable: 'DOCKERHUB_TOKEN')]) {
+                    sh '''
+                        set -eu
+                        printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+                        docker push "$BACKEND_IMAGE:$IMAGE_TAG"
+                        docker push "$FRONTEND_IMAGE:$IMAGE_TAG"
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy to k3s') {
+            when {
+                expression { return params.DEPLOY_TO_K3S }
+            }
+            steps {
+                withCredentials([
+                    file(credentialsId: 'oci-k3s-kubeconfig', variable: 'KUBECONFIG_FILE'),
+                    file(credentialsId: 'callog-values-private', variable: 'HELM_VALUES_PRIVATE')
+                ]) {
+                    sh '''
+                        set -eu
+                        umask 077
+                        install -m 600 "$KUBECONFIG_FILE" .kubeconfig
+                        export KUBECONFIG="$PWD/.kubeconfig"
+                        helm upgrade --install "$HELM_RELEASE" cicd/helm \
+                          --namespace "$K8S_NAMESPACE" \
+                          --create-namespace \
+                          --values cicd/helm/values.yaml \
+                          --values cicd/helm/values-oci-k3s.yaml \
+                          --values "$HELM_VALUES_PRIVATE" \
+                          --set-string deployment.revision="$IMAGE_TAG" \
+                          --set-string app.image.repository="$BACKEND_IMAGE" \
+                          --set-string app.image.tag="$IMAGE_TAG" \
+                          --set-string web.image.repository="$FRONTEND_IMAGE" \
+                          --set-string web.image.tag="$IMAGE_TAG" \
+                          --history-max 10 --atomic --wait --timeout 10m
+                        kubectl -n "$K8S_NAMESPACE" rollout status "deployment/$HELM_RELEASE-app" --timeout=5m
+                        kubectl -n "$K8S_NAMESPACE" rollout status "deployment/$HELM_RELEASE-web" --timeout=3m
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'rm -f .kubeconfig || true; docker logout >/dev/null 2>&1 || true'
+        }
+        success {
+            echo "Callog 빌드 성공: ${env.IMAGE_TAG} (배포 실행: ${params.DEPLOY_TO_K3S})"
+        }
+        failure {
+            echo "Callog 파이프라인 실패: ${env.BUILD_URL}"
+        }
+    }
+}
