@@ -1,4 +1,5 @@
 import api from '/plugins/interceptor'
+import { rejectDemoUnsupportedFeature } from '@/stores/demoUnsupported'
 
 // ==========================================
 // 운영 프레임 관련 API 엔드포인트 명세
@@ -177,17 +178,13 @@ export const deleteFrame = async (frameId) => {
  * 1. AI 운영 프레임 초안 생성 요청
  * @param {Object} params - { prompt: string, format: string, campaignPurpose?: string, targetAudience?: string, channel?: string }
  */
-export const generateAIFrame = (params) => {
-  return api.post('/ai/frames/generate', params)
-}
+export const generateAIFrame = () => rejectDemoUnsupportedFeature()
 
 /**
  * 2. AI 운영 프레임 문맥 교정 요청
  * @param {Object} params - { content: string, removedKey?: string, frameField?: string }
  */
-export const refineAIFrame = (params) => {
-  return api.post('/ai/frames/refine', params)
-}
+export const refineAIFrame = () => rejectDemoUnsupportedFeature()
 
 /**
  * 3. 운영 프레임 초안 저장 요청

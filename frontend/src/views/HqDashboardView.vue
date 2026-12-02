@@ -15,6 +15,7 @@ import Zone2Ranking from '@/components/dashboard/Zone2Ranking.vue'
 import Zone3KpiReview from '@/components/dashboard/Zone3KpiReview.vue'
 import Zone4Flow from '@/components/dashboard/Zone4Flow.vue'
 import { useDashboardZonePrefs } from '@/composables/useDashboardZonePrefs'
+import { DEMO_FEATURES } from '@/stores/demoUnsupported'
 
 const ApexChart = VueApexCharts
 const notiStore = useNotificationsStore()
@@ -1898,7 +1899,7 @@ watch([zone3Page, zone3Granularity], () => {
               <span class="page-settings__lbl">Zone 3 시작</span>
               <select v-model.number="zonePrefs.zone3" class="lp-select">
                 <option :value="0">KPI 트래커</option>
-                <option :value="1">검수</option>
+                <option :value="1" :disabled="!DEMO_FEATURES.ai">검수{{ !DEMO_FEATURES.ai ? ' (데모 미지원)' : '' }}</option>
               </select>
             </div>
             <div class="page-settings__row tight">

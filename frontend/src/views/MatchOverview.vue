@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { usePlannerStore } from '@/stores/planner'
-import { startEvaluation } from '@/api/evaluation'
+import { DEMO_FEATURES, DEMO_UNSUPPORTED_MESSAGE } from '@/stores/demoUnsupported'
 
 import BenefitProposalInbox from '@/components/matchengine/BenefitProposalInbox.vue'
 import MatchDashboard from '@/components/matchengine/MatchDashboard.vue'
@@ -39,6 +39,7 @@ const tabs = computed(() => [
   {
     id: 'evaluation',
     name: '파트너 평가',
+    disabled: !DEMO_FEATURES.matchingEvaluation,
     caption: '3건',
     count: 3,
     component: PartnerEvaluation,
@@ -55,6 +56,7 @@ function resolveTabCount(tab) {
 }
 
 function moveToMatchingTab(criteria) {
+  if (!DEMO_FEATURES.matchingEvaluation) return
   matchingCriteria.value = criteria ?? {
     goalType: 'PURCHASE_BOOKING',
     campaignMethods: [],
@@ -65,12 +67,13 @@ function moveToMatchingTab(criteria) {
 }
 
 function requestEvaluation(candidate) {
+  if (!DEMO_FEATURES.matchingEvaluation) return
   evaluationCandidate.value = candidate ?? null
-  startEvaluation(evaluationCandidate.value);
   currentTab.value = 'evaluation'
 }
 
 function handleDashboardNavigation(target) {
+  if (target?.tab === 'evaluation' && !DEMO_FEATURES.matchingEvaluation) return
   if (target?.tab === 'benefits' || target?.tab === 'evaluation') {
     currentTab.value = target.tab
   }
@@ -96,9 +99,11 @@ function handleMatchingComplete(target) {
         class="match-tabs__button"
         :class="{ 'match-tabs__button--active': currentTab === tab.id }"
         :aria-current="currentTab === tab.id ? 'page' : undefined"
+        :disabled="tab.disabled"
+        :title="tab.disabled ? DEMO_UNSUPPORTED_MESSAGE : undefined"
         @click="currentTab = tab.id"
       >
-        <strong>{{ tab.name }}</strong>
+        <strong>{{ tab.name }}{{ tab.disabled ? ' (데모 미지원)' : '' }}</strong>
         <span v-if="resolveTabCount(tab) != null" class="match-tabs__count">
           {{ resolveTabCount(tab) }}
         </span>
@@ -122,6 +127,11 @@ function handleMatchingComplete(target) {
 </template>
 
 <style scoped>
+.match-tabs__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .match-view {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
