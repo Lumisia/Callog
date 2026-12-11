@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { confirm, confirmAll, getNoti } from '@/api/notifications/index.js'
 import { useAdCheckJobsStore } from '@/stores/adCheckJobs'
+import api from '/plugins/interceptor.js'
 
 const SSE_RETRY_DELAY_MS = 5000
 const AD_CHECK_JOB_EVENTS = [
@@ -346,7 +347,10 @@ export const useNotificationsStore = defineStore('notifications', () => {
     disconnect()
     currentToken.value = accessToken
 
-    const source = new EventSource(`/api/notifications/subscribe?token=${encodeURIComponent(accessToken)}`)
+    const source = new EventSource(api.getUri({
+      url: '/notifications/subscribe',
+      params: { token: accessToken },
+    }))
     eventSource.value = source
 
     source.onopen = () => {

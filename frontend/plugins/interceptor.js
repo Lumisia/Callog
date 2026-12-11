@@ -21,7 +21,7 @@ function buildLoginRedirectUrl() {
 }
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: globalThis.CALLOG_API_BASE_URL || '/api',
   timeout: 5000,
   withCredentials: true,
 })

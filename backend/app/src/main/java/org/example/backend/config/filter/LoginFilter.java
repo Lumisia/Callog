@@ -3,14 +3,13 @@ package org.example.backend.config.filter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.example.backend.user.RefreshCookie;
 import org.example.backend.user.model.AuthUserDetails;
 import org.example.backend.user.model.TokenDto;
 import org.example.backend.user.model.UserDto;
 import org.example.backend.user.service.AuthService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -26,17 +25,17 @@ import java.util.Map;
 public class LoginFilter extends UsernamePasswordAuthenticationFilter {
     private final AuthenticationManager authenticationManager;
     private final AuthService authService;
-    private final boolean secureCookie;
+    private final RefreshCookie refreshCookie;
 
     public LoginFilter(
             AuthenticationManager authenticationManager,
             AuthService authService,
-            @Value("${app.secure-cookie}") boolean secureCookie) {
+            RefreshCookie refreshCookie) {
 
         super(authenticationManager);
         this.authenticationManager = authenticationManager;
         this.authService = authService;
-        this.secureCookie = secureCookie;
+        this.refreshCookie = refreshCookie;
         setFilterProcessesUrl("/auth/login");
     }
 
@@ -61,12 +60,7 @@ public class LoginFilter extends UsernamePasswordAuthenticationFilter {
 
         response.setHeader("Authorization", "Bearer " + tokens.accessToken());
 
-        Cookie refreshCookie = new Cookie("refresh", tokens.refreshToken());
-        refreshCookie.setMaxAge(14 * 24 * 60 * 60);
-        refreshCookie.setHttpOnly(true);
-        refreshCookie.setPath("/");
-        refreshCookie.setSecure(secureCookie);
-        response.addCookie(refreshCookie);
+        response.addCookie(refreshCookie.create(tokens.refreshToken(), 14 * 24 * 60 * 60));
 
         response.setContentType("application/json;charset=UTF-8");
         Map<String, Object> body = new LinkedHashMap<>();

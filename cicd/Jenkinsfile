@@ -56,12 +56,14 @@ pipeline {
                         helm lint cicd/helm \
                           --values cicd/helm/values.yaml \
                           --values cicd/helm/values-oci-k3s.yaml \
-                          --values "$HELM_VALUES_PRIVATE"
+                          --values "$HELM_VALUES_PRIVATE" \
+                          --values cicd/helm/values-oci-routing.yaml
                         helm template "$HELM_RELEASE" cicd/helm \
                           --namespace "$K8S_NAMESPACE" \
                           --values cicd/helm/values.yaml \
                           --values cicd/helm/values-oci-k3s.yaml \
-                          --values "$HELM_VALUES_PRIVATE" > /dev/null
+                          --values "$HELM_VALUES_PRIVATE" \
+                          --values cicd/helm/values-oci-routing.yaml > /dev/null
                     '''
                 }
             }
@@ -110,6 +112,7 @@ pipeline {
                           --values cicd/helm/values.yaml \
                           --values cicd/helm/values-oci-k3s.yaml \
                           --values "$HELM_VALUES_PRIVATE" \
+                          --values cicd/helm/values-oci-routing.yaml \
                           --set-string deployment.revision="$IMAGE_TAG" \
                           --set-string app.image.repository="$BACKEND_IMAGE" \
                           --set-string app.image.tag="$IMAGE_TAG" \
