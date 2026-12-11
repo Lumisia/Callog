@@ -1,4 +1,10 @@
 {{- $selector := dict "root" . "component" "web" -}}
+{{- $apiPath := "/api" -}}
+{{- $apiBase := $apiPath -}}
+{{- if .Values.ingress.apiHost -}}
+{{- $apiPath = .Values.ingress.apiPath -}}
+{{- $apiBase = printf "%s://%s%s" (ternary "https" "http" .Values.ingress.tls.enabled) .Values.ingress.apiHost $apiPath -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,7 +13,8 @@ metadata:
     {{- include "callog.labels" . | nindent 4 }}
     app.kubernetes.io/component: web
 data:
-  # 2026-10 운영 callog-web-config와 같은 규칙. 백엔드 주소만 이 차트의 app Service로 바뀐다.
+  callog-config.js: |
+    globalThis.CALLOG_API_BASE_URL = {{ $apiBase | toJson }};
   callog.conf: |
     map $http_x_forwarded_proto $callog_forwarded_proto {
         default $http_x_forwarded_proto;
@@ -19,7 +26,7 @@ data:
     }
     server {
         listen 80;
-        server_name {{ join " " .Values.web.serverNames | default "_" }};
+        server_name {{ if .Values.ingress.apiHost }}{{ .Values.ingress.host }}{{ else }}{{ join " " .Values.web.serverNames | default "_" }}{{ end }};
         root /usr/share/nginx/html;
         index index.html;
         client_max_body_size {{ .Values.web.clientMaxBodySize }};
@@ -28,9 +35,22 @@ data:
             default_type text/plain;
             try_files $uri =404;
         }
-        location ^~ /api/actuator { return 404; }
-        location = /api { return 308 /api/; }
-        location /api/ {
+        location = /callog-config.js { add_header Cache-Control "no-store"; }
+        location / { try_files $uri $uri/ /index.html; }
+        {{- if .Values.ingress.apiHost }}
+        location = /api { return 404; }
+        location ^~ /api/ { return 404; }
+    }
+    server {
+        listen 80;
+        server_name {{ .Values.ingress.apiHost }};
+        client_max_body_size {{ .Values.web.clientMaxBodySize }};
+        location / { return 404; }
+        {{- end }}
+        absolute_redirect off;
+        location ^~ {{ $apiPath }}/actuator { return 404; }
+        location = {{ $apiPath }} { return 308 {{ $apiPath }}/$is_args$args; }
+        location {{ $apiPath }}/ {
             proxy_pass http://{{ include "callog.appName" . }}:{{ .Values.app.service.port }}/;
             proxy_http_version 1.1;
             proxy_set_header Host $host;
@@ -42,7 +62,6 @@ data:
             proxy_buffering off;
             proxy_read_timeout 120s;
         }
-        location / { try_files $uri $uri/ /index.html; }
     }
 ---
 apiVersion: apps/v1
@@ -66,7 +85,7 @@ spec:
         {{- include "callog.selectorLabels" $selector | nindent 8 }}
       annotations:
         # nginx 설정에 들어가는 값이 바뀌면 파드를 새로 띄운다
-        checksum/config: {{ printf "%s|%s" (toYaml .Values.web) (toString .Values.app.service.port) | sha256sum }}
+        checksum/config: {{ printf "%s|%s|%s" (toYaml .Values.web) (toYaml .Values.ingress) (toString .Values.app.service.port) | sha256sum }}
         callog/revision: {{ .Values.deployment.revision | quote }}
     spec:
       automountServiceAccountToken: false
@@ -88,6 +107,10 @@ spec:
             - name: web-config
               mountPath: /etc/nginx/conf.d/default.conf
               subPath: callog.conf
+              readOnly: true
+            - name: web-config
+              mountPath: /usr/share/nginx/html/callog-config.js
+              subPath: callog-config.js
               readOnly: true
             {{- if .Values.web.acme.enabled }}
             - name: acme

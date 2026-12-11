@@ -25,10 +25,25 @@ spec:
                 name: {{ include "callog.webName" . }}
                 port:
                   number: {{ .Values.web.service.port }}
+    {{- if .Values.ingress.apiHost }}
+    - host: {{ .Values.ingress.apiHost | quote }}
+      http:
+        paths:
+          - path: {{ .Values.ingress.apiPath | quote }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "callog.webName" . }}
+                port:
+                  number: {{ .Values.web.service.port }}
+    {{- end }}
   {{- if .Values.ingress.tls.enabled }}
   tls:
     - hosts:
         - {{ .Values.ingress.host | quote }}
+        {{- with .Values.ingress.apiHost }}
+        - {{ . | quote }}
+        {{- end }}
       secretName: {{ .Values.ingress.tls.secretName }}
   {{- end }}
 {{- end }}

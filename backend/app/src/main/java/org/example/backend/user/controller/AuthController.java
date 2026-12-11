@@ -1,17 +1,16 @@
 package org.example.backend.user.controller;
 
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.example.backend.common.model.BaseResponse;
+import org.example.backend.user.RefreshCookie;
 import org.example.backend.user.model.TokenDto;
 import org.example.backend.user.model.UserDto;
 import org.example.backend.user.service.AuthService;
 import org.example.backend.user.service.JwtBlacklistService;
 import org.example.backend.user.service.UserService;
 import org.example.backend.user.utils.JwtUtil;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -30,8 +29,7 @@ public class AuthController {
     private final JwtBlacklistService jwtBlacklistService;
     private final JwtUtil jwtUtil;
 
-    @Value("${app.secure-cookie}")
-    private boolean secureCookie;
+    private final RefreshCookie refreshCookie;
 
     @PostMapping("/usercreate")
     public ResponseEntity<?> createUser(@RequestBody UserDto.CreateUserReq dto, Authentication authentication) {
@@ -82,14 +80,14 @@ public class AuthController {
     @PostMapping("/reissue")
     public ResponseEntity<?> reissue(HttpServletRequest request, HttpServletResponse response) {
         try {
-            String refreshToken = findRefreshCookie(request);
+            String refreshToken = refreshCookie.read(request);
             TokenDto.AuthTokenResponse tokens = authService.reissue(refreshToken);
 
             response.setHeader("Authorization", "Bearer " + tokens.accessToken());
 
             return ResponseEntity.ok().body("token reissued");
         } catch (IllegalArgumentException e) {
-            response.addCookie(createRefreshCookie(null, 0));
+            response.addCookie(refreshCookie.create("", 0));
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
                     "error", "invalid refresh token",
                     "message", e.getMessage()
@@ -99,7 +97,7 @@ public class AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) {
-        String refreshToken = findRefreshCookie(request);
+        String refreshToken = refreshCookie.read(request);
 
         if (refreshToken != null) {
             authService.logout(refreshToken);
@@ -118,32 +116,9 @@ public class AuthController {
             }
         }
 
-        response.addCookie(createRefreshCookie(null, 0));
+        response.addCookie(refreshCookie.create("", 0));
 
         return ResponseEntity.ok().body("logged out");
     }
 
-    private String findRefreshCookie(HttpServletRequest request) {
-        Cookie[] cookies = request.getCookies();
-        if (cookies == null) {
-            return null;
-        }
-
-        for (Cookie cookie : cookies) {
-            if ("refresh".equals(cookie.getName())) {
-                return cookie.getValue();
-            }
-        }
-
-        return null;
-    }
-
-    private Cookie createRefreshCookie(String value, int maxAge) {
-        Cookie refreshCookie = new Cookie("refresh", value);
-        refreshCookie.setMaxAge(maxAge);
-        refreshCookie.setHttpOnly(true);
-        refreshCookie.setPath("/");
-        refreshCookie.setSecure(secureCookie);
-        return refreshCookie;
-    }
 }

@@ -165,6 +165,9 @@ ingress:
   enabled: false
   className: nginx
   host: ""
+  # A dedicated API host forwards only this project's prefix to its web proxy.
+  apiHost: ""
+  apiPath: /api
   fromToWwwRedirect: true
   proxyBodySize: 25m
   proxyReadTimeout: "120"
