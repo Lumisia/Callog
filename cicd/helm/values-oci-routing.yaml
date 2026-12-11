@@ -1,0 +1,14 @@
+# Jenkins applies public routing last so stale private values cannot replace these hosts.
+web:
+  acme:
+    enabled: false
+
+ingress:
+  enabled: true
+  host: callog.lumisia.dev
+  apiHost: api.lumisia.dev
+  apiPath: /callog/api
+  fromToWwwRedirect: false
+  tls:
+    enabled: true
+    secretName: lumisia-origin-tls

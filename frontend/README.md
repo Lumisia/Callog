@@ -4,7 +4,7 @@
 ### 캠페인 운영 · 협업 · 매칭 · AI 검수를 하나로
 
 
-**[🚀 서비스 바로가기](https://www.magamfairy.kro.kr/)** &nbsp;|&nbsp;
+**[🚀 서비스 바로가기](https://callog.lumisia.dev/)** &nbsp;|&nbsp;
 **[🎨 Figma 설계서](https://www.figma.com/design/1AczfcXlvCL1qyRhlAYAPo/callog?node-id=3-2&t=nuKk7NuGMftcvFai-1)** &nbsp;|&nbsp;
 **[📘 공통 README](../README.md)** &nbsp;|&nbsp;
 **[⚙️ 백엔드 README](../backend/README.md)**
@@ -12,6 +12,14 @@
 </div>
 
 ---
+
+### OCI 운영 도메인
+
+`cicd/Jenkinsfile`은 비공개 Helm 설정 다음에 `cicd/helm/values-oci-routing.yaml`을 적용합니다. 배포되는 프런트는 `https://callog.lumisia.dev`에서 `https://api.lumisia.dev/callog/api`를 호출합니다. 로컬 개발은 기존 `/api`를 사용합니다.
+
+- `callog` 네임스페이스의 `lumisia-origin-tls`에 File in & Out과 동일한 원본 인증서를 설치합니다. 인증서는 공유 API와 두 프런트 호스트를 포함해야 합니다.
+- 프로필 이미지는 브라우저가 R2로 직접 업로드합니다. `callog-demo` → 설정 → CORS 정책에서 기존 규칙의 허용 원본에 `https://callog.lumisia.dev`를 추가합니다.
+- 배포 후 로그인, 토큰 갱신, 알림 수신, 프로필 이미지 업로드를 확인합니다.
 
 ## 주요 기능
 
