@@ -30,7 +30,24 @@ test('the shared API hostname owns only the Callog prefix', () => {
   assert.match(app, /name: REFRESH_COOKIE_PATH\s+value: "\/callog\/api\/auth"/)
 })
 
-test('standalone OCI profile retains its original hostname and same-origin API', () => {
-  assert.match(render('ingress', false), /host: "magamcallog\.kro\.kr"/)
-  assert.match(render('web', false), /CALLOG_API_BASE_URL = "\/api"/)
+test('standalone OCI profile serves callog.lumisia.dev with a same-origin API', () => {
+  const ingress = render('ingress', false)
+  assert.match(ingress, /host: "callog\.lumisia\.dev"/)
+  assert.match(ingress, /secretName: lumisia-origin-tls/)
+  assert.match(ingress, /from-to-www-redirect: "false"/)
+  const web = render('web', false)
+  assert.match(web, /server_name callog\.lumisia\.dev;/)
+  assert.match(web, /CALLOG_API_BASE_URL = "\/api"/)
+  // The node certbot directory is retired; cert-manager issues the origin certificate.
+  assert.doesNotMatch(web, /- name: acme$|hostPath:/m)
+})
+
+test('no profile renders the retired magamcallog.kro.kr domain', () => {
+  for (const shared of [false, true]) {
+    const manifest = execFileSync('helm', ['template', 'callog', 'cicd/helm', '-n', 'callog',
+      ...profile, ...(shared ? ['-f', 'cicd/helm/values-oci-routing.yaml'] : []),
+      '--set-string', 'app.secretEnv.REDIS_PASSWORD=test-only',
+    ], { cwd: root, encoding: 'utf8' })
+    assert.doesNotMatch(manifest, /kro\.kr|callog-demo\/acme/, shared ? 'shared' : 'standalone')
+  }
 })
